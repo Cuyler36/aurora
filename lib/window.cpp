@@ -55,6 +55,8 @@ SDL_Renderer* g_renderer;
 #ifndef AURORA_ENABLE_GX
 float g_frameBufferScale = 0.f;
 bool g_frameBufferAspectFit = false;
+// VILockAspectRatio: the content framebuffer's aspect (width / height), or 0 for none (with GX: gfx::efb)
+float g_frameBufferAspectLock = 0.f;
 #endif
 SDL_InitFlags g_initializedSubsystems = 0;
 std::mutex g_eventMutex;
@@ -581,7 +583,11 @@ AuroraWindowSize refresh_window_size() {
     fb_w = scaledW;
     fb_h = scaledH;
   }
-  if (g_frameBufferAspectFit) {
+  if (g_frameBufferAspectLock > 0.f) {
+    const auto [fitW, fitH] = fit_frame_buffer_to_aspect(fb_w, fb_h, g_frameBufferAspectLock);
+    fb_w = fitW;
+    fb_h = fitH;
+  } else if (g_frameBufferAspectFit) {
     const auto [baseW, baseH] = vi::configured_fb_size();
     if (baseW > 0 && baseH > 0) {
       const auto [fitW, fitH] =
@@ -802,6 +808,23 @@ void set_frame_buffer_aspect_fit(bool fit) {
     return;
   }
   g_frameBufferAspectFit = fit;
+#endif
+  notify_frame_buffer_change();
+}
+
+void set_frame_buffer_aspect_lock(float aspect) {
+#ifdef AURORA_ENABLE_GX
+  if (!gfx::efb::set_aspect_lock(aspect)) {
+    return;
+  }
+#else
+  if (!(aspect > 0.f)) {
+    aspect = 0.f;
+  }
+  if (g_frameBufferAspectLock == aspect) {
+    return;
+  }
+  g_frameBufferAspectLock = aspect;
 #endif
   notify_frame_buffer_change();
 }

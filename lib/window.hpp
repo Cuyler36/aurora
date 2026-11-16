@@ -69,5 +69,7 @@ void center_window();
 void notify_frame_buffer_change();
 void set_frame_buffer_scale(float scale);
 void set_frame_buffer_aspect_fit(bool fit);
+// The content framebuffer's aspect (width / height), letterboxed in the window; 0 unlocks
+void set_frame_buffer_aspect_lock(float aspect);
 void set_background_input(bool value);
 }; // namespace aurora::window

@@ -16,6 +16,8 @@ AuroraWindowSize g_displaySize{};
 std::optional<State> g_applied;
 float g_scale = 0.f;
 bool g_aspectFit = false;
+// VILockAspectRatio: the framebuffer's aspect (width / height), or 0 for none
+float g_aspectLock = 0.f;
 
 uint32_t extent(double value) {
   return static_cast<uint32_t>(std::clamp(std::round(value), 1.0, static_cast<double>(UINT32_MAX)));
@@ -30,6 +32,20 @@ AuroraWindowSize display_size(uint32_t width, uint32_t height, float scale) {
       .native_fb_height = height,
       .scale = scale,
   };
+}
+
+// The framebuffer cut to the locked aspect (letterboxed in the window like aspect fit)
+AuroraWindowSize apply_aspect_lock(AuroraWindowSize size) {
+  if (!(g_aspectLock > 0.f) || size.fb_width == 0 || size.fb_height == 0) {
+    return size;
+  }
+  const double aspect = g_aspectLock;
+  if (static_cast<double>(size.fb_width) / size.fb_height > aspect) {
+    size.fb_width = extent(size.fb_height * aspect);
+  } else {
+    size.fb_height = extent(size.fb_width / aspect);
+  }
+  return size;
 }
 
 } // namespace
@@ -84,6 +100,7 @@ void initialize(const AuroraSurfaceDesc& desc) {
   g_applied.reset();
   g_scale = 0.f;
   g_aspectFit = false;
+  g_aspectLock = 0.f;
 }
 
 void shutdown() {
@@ -117,10 +134,21 @@ bool set_aspect_fit(bool fit) {
   return true;
 }
 
+bool set_aspect_lock(float aspect) {
+  std::lock_guard lock{g_configMutex};
+  aspect = std::isfinite(aspect) && aspect > 0.f ? aspect : 0.f;
+  if (g_aspectLock == aspect) {
+    return false;
+  }
+
+  g_aspectLock = aspect;
+  return true;
+}
+
 AuroraWindowSize resolve_size(AuroraWindowSize size) {
   const auto [baseWidth, baseHeight] = vi::configured_fb_size();
   std::lock_guard lock{g_configMutex};
-  return calculate_size(size, baseWidth, baseHeight, g_scale, g_aspectFit);
+  return apply_aspect_lock(calculate_size(size, baseWidth, baseHeight, g_scale, g_aspectFit));
 }
 
 AuroraWindowSize pending_size() {
@@ -137,7 +165,7 @@ AuroraWindowSize pending_size() {
     }
   }
 
-  return calculate_size(size, baseWidth, baseHeight, g_scale, g_aspectFit);
+  return apply_aspect_lock(calculate_size(size, baseWidth, baseHeight, g_scale, g_aspectFit));
 }
 
 AuroraWindowSize applied_size() {
@@ -177,7 +205,7 @@ State prepare_frame(bool commit) {
         size.native_fb_height = baseHeight;
       }
     }
-    size = calculate_size(size, baseWidth, baseHeight, g_scale, g_aspectFit);
+    size = apply_aspect_lock(calculate_size(size, baseWidth, baseHeight, g_scale, g_aspectFit));
   }
 
   webgpu::resize_efb(size.fb_width, size.fb_height);

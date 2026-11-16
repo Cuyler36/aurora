@@ -11,10 +11,14 @@ extern "C" {
 #define KPAD_BUTTON_MASK 0x0000ffff
 #define KPAD_BUTTON_RPT 0x80000000
 
+// suitcase: guarded, the revolution layer's mtx.h defines it too
+#ifndef REVOLUTION_VEC2_DEFINED
+#define REVOLUTION_VEC2_DEFINED
 typedef struct Vec2 {
   f32 x;
   f32 y;
 } Vec2;
+#endif
 
 typedef WPADCallback KPADCallback;
 typedef WPADChannel KPADChannel;

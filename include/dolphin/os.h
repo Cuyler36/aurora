@@ -98,7 +98,10 @@ u8 __gUnknown800030E3 AT_ADDRESS(OS_BASE_CACHED | 0x30E3);
 #endif
 
 #define OS_TIMER_CLOCK_DIVIDER 4
+#ifndef OS_BUS_CLOCK
+// The GameCube's; AURORA_OS_BUS_CLOCK (CMake) sets it for all of aurora and its users (243000000 for Wii)
 #define OS_BUS_CLOCK   162000000
+#endif
 #define OS_CORE_CLOCK  162000000
 #define OS_TIMER_CLOCK (OS_BUS_CLOCK/OS_TIMER_CLOCK_DIVIDER)
 

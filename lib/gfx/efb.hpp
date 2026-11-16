@@ -32,5 +32,7 @@ AuroraWindowSize calculate_size(AuroraWindowSize size, uint32_t baseWidth, uint3
 void set_display_size(uint32_t width, uint32_t height, float scale);
 bool set_scale(float scale);
 bool set_aspect_fit(bool fit);
+// VILockAspectRatio: 0 unlocks
+bool set_aspect_lock(float aspect);
 
 } // namespace aurora::gfx::efb
